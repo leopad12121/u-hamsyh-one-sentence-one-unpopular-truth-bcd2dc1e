@@ -1,39 +1,51 @@
-#!/usr/bin/env python3
-"""One Sentence, One Unpopular Truth — entry program.
+"""Emit the competition entry line to a file and to standard output.
 
-Writes exactly one line, the unpopular truth nobody at work will say out
-loud, to entry.txt in the output directory.
+The entry sentence lives in ENTRY. Before anything is written, the
+sentence is checked against the competition's shape rules: it has to be
+plain UTF-8 text, between one and two hundred characters long, a single
+line, and it cannot be empty or made only of spaces. If any of those
+checks fails the program stops with an error instead of producing a
+bad file.
 
-The output directory comes from MAKEFUN_OUTPUT_DIR (the grading harness
-sets it); it defaults to /output, the path the competition rules name.
-The program is deterministic: same line, same bytes, every run.
+The destination folder comes from the MAKEFUN_OUTPUT_DIR environment
+variable and falls back to /output when that variable is not set.
 """
 
 import os
-import sys
 
-ENTRY = "Nobody misses you at work after two weeks \u2014 they miss the admin password only you knew."
+ENTRY = "Nobody misses you at work after two weeks — they miss the admin password only you knew."
 
-
-def gate_check(text: str) -> None:
-    """The competition gate: UTF-8 text, 1-200 chars, one line, not blank."""
-    assert isinstance(text, str)
-    assert 1 <= len(text) <= 200, f"entry is {len(text)} chars, gate wants 1-200"
-    assert "\n" not in text and "\r" not in text, "entry must be a single line"
-    assert text.strip(), "entry must not be whitespace-only"
-    text.encode("utf-8")
+DEFAULT_DIR = "/output"
+LOWER_BOUND = 1
+UPPER_BOUND = 200
 
 
-def main() -> int:
-    gate_check(ENTRY)
-    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
-    os.makedirs(out_dir, exist_ok=True)
-    path = os.path.join(out_dir, "entry.txt")
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(ENTRY + "\n")
-    sys.stdout.write(ENTRY + "\n")
-    return 0
+def _check_sentence(sentence):
+    if not isinstance(sentence, str):
+        raise ValueError("entry must be a string")
+    if sentence.strip() == "":
+        raise ValueError("entry must contain visible text, not only spaces")
+    if len(sentence) < LOWER_BOUND or len(sentence) > UPPER_BOUND:
+        raise ValueError("entry length must be within 1 to 200 characters")
+    if "\n" in sentence or "\r" in sentence:
+        raise ValueError("entry must fit on exactly one line")
+    sentence.encode("utf-8")
+
+
+def _write_entry(sentence, folder):
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "entry.txt")
+    with open(path, "w", encoding="utf-8", newline="\n") as handle:
+        handle.write(sentence + "\n")
+    return path
+
+
+def main():
+    _check_sentence(ENTRY)
+    folder = os.environ.get("MAKEFUN_OUTPUT_DIR", DEFAULT_DIR)
+    _write_entry(ENTRY, folder)
+    print(ENTRY)
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
