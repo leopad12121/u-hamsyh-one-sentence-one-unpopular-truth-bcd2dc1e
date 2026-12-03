@@ -25,6 +25,10 @@ def _check_sentence(sentence):
         raise ValueError("entry must be a string")
     if sentence.strip() == "":
         raise ValueError("entry must contain visible text, not only spaces")
+    # A line of pure punctuation has no claim in it, so it cannot carry an
+    # "unpopular truth" — reject it rather than letting it pass as a sentence.
+    if not any(char.isalnum() for char in sentence):
+        raise ValueError("entry must contain at least one letter or digit")
     if len(sentence) < LOWER_BOUND or len(sentence) > UPPER_BOUND:
         raise ValueError("entry length must be within 1 to 200 characters")
     if "\n" in sentence or "\r" in sentence:
